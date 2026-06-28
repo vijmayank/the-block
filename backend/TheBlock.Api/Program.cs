@@ -1,23 +1,36 @@
+// backend/TheBlock.Api/Program.cs
+using Microsoft.EntityFrameworkCore;
+using TheBlock.Api.Data;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-
 builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+
+builder.Services.AddDbContext<AppDbContext>(opt =>
+    opt.UseSqlite("Data Source=auction.db"));
+
+builder.Services.AddCors(opt =>
+    opt.AddDefaultPolicy(p => p
+        .WithOrigins("http://localhost:5173")
+        .AllowAnyHeader()
+        .AllowAnyMethod()));
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+// Seed on startup
+using (var scope = app.Services.CreateScope())
 {
-    app.MapOpenApi();
+    var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var cfg = scope.ServiceProvider.GetRequiredService<IConfiguration>();
+    var log = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+    ctx.Database.EnsureCreated();
+    await SeedData.InitializeAsync(ctx, cfg, log);
 }
 
-app.UseHttpsRedirection();
-
-app.UseAuthorization();
-
+app.UseSwagger();
+app.UseSwaggerUI();
+app.UseCors();
 app.MapControllers();
-
 app.Run();
