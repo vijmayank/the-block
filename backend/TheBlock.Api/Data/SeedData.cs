@@ -119,8 +119,9 @@ public static class SeedData
             if (!response.IsSuccessStatusCode) return null;
 
             using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-            return doc.RootElement
-                .GetProperty("results")[0]
+            var results = doc.RootElement.GetProperty("results");
+            if (results.GetArrayLength() == 0) return null;
+            return results[0]
                 .GetProperty("urls")
                 .GetProperty("regular")
                 .GetString();
