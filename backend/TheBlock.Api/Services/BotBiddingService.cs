@@ -47,11 +47,12 @@ public class BotBiddingService(
         var hub = scope.ServiceProvider.GetRequiredService<IHubContext<BidHub>>();
         var now = DateTime.UtcNow;
 
-        var vehicles = await ctx.Vehicles
+        var vehicles = (await ctx.Vehicles
             .Where(v => v.AuctionEnd > now && v.BidCount < 10)
-            .OrderBy(_ => Guid.NewGuid())
+            .ToListAsync())
+            .OrderBy(_ => Random.Shared.Next())
             .Take(3)
-            .ToListAsync();
+            .ToList();
 
         foreach (var v in vehicles)
             await TryBotBidAsync(v, ctx, hub);
