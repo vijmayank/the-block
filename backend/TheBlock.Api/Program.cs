@@ -39,6 +39,7 @@ using (var scope = app.Services.CreateScope())
 
 app.UseSwagger();
 app.UseSwaggerUI();
+app.UseStaticFiles();
 app.UseCors();
 app.MapHub<BidHub>("/hubs/bid");
 app.MapControllers();
