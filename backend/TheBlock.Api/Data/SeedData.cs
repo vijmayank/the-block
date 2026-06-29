@@ -99,7 +99,8 @@ public static class SeedData
             return cached ?? fallback;
 
         var url = await TryUnsplashAsync(http, unsplashKey, $"{v.Year} {v.Make} {v.Model}", logger)
-               ?? await TryUnsplashAsync(http, unsplashKey, $"{v.Make} {v.Model}", logger);
+               ?? await TryUnsplashAsync(http, unsplashKey, $"{v.Make} {v.Model}", logger)
+               ?? await TryUnsplashAsync(http, unsplashKey, $"{v.Make} car", logger);
 
         cache[cacheKey] = url;
         return url ?? fallback;
