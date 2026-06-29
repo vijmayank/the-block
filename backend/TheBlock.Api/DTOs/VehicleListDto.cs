@@ -1,4 +1,5 @@
 namespace TheBlock.Api.DTOs;
+
 public class VehicleListDto
 {
     public string Id { get; set; } = default!;
@@ -16,4 +17,7 @@ public class VehicleListDto
     public int BidCount { get; set; }
     public DateTime AuctionEnd { get; set; }
     public string? ImageUrl { get; set; }
+    public decimal? ReservePrice { get; set; }
+    public int ImageCount { get; set; }
+    public List<string> PlaceholderImages { get; set; } = new();
 }

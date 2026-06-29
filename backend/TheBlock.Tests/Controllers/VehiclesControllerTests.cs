@@ -108,6 +108,79 @@ public class VehiclesControllerTests : IDisposable
         Assert.IsType<NotFoundResult>(result);
     }
 
+    [Fact]
+    public async Task GetVehicles_FilterByFuelType_ReturnsMatchingOnly()
+    {
+        _context.Vehicles.Add(new Vehicle
+        {
+            Id = "e1", Vin = "e1", Year = 2024, Make = "Tesla", Model = "Model 3",
+            FuelType = "Electric", CurrentBidAmount = 40000m, ConditionGrade = 4m,
+            TitleStatus = "clean", AuctionEnd = DateTime.UtcNow.AddDays(3)
+        });
+        _context.Vehicles.Add(new Vehicle
+        {
+            Id = "g1", Vin = "g1", Year = 2022, Make = "Toyota", Model = "Camry",
+            FuelType = "Gasoline", CurrentBidAmount = 20000m, ConditionGrade = 3m,
+            TitleStatus = "clean", AuctionEnd = DateTime.UtcNow.AddDays(3)
+        });
+        await _context.SaveChangesAsync();
+
+        var result = await _sut.GetVehicles(new VehicleQueryParameters { FuelTypes = ["Electric"] });
+
+        var ok = Assert.IsType<OkObjectResult>(result);
+        var paged = Assert.IsType<PagedResult<VehicleListDto>>(ok.Value);
+        Assert.Single(paged.Items);
+        Assert.Equal("e1", paged.Items[0].Id);
+    }
+
+    [Fact]
+    public async Task GetVehicles_FilterByProvince_ReturnsMatchingOnly()
+    {
+        _context.Vehicles.Add(new Vehicle
+        {
+            Id = "on1", Vin = "on1", Year = 2022, Make = "Honda", Model = "Civic",
+            Province = "ON", CurrentBidAmount = 18000m, ConditionGrade = 3m,
+            TitleStatus = "clean", AuctionEnd = DateTime.UtcNow.AddDays(3)
+        });
+        _context.Vehicles.Add(new Vehicle
+        {
+            Id = "bc1", Vin = "bc1", Year = 2021, Make = "Ford", Model = "F-150",
+            Province = "BC", CurrentBidAmount = 35000m, ConditionGrade = 3.5m,
+            TitleStatus = "clean", AuctionEnd = DateTime.UtcNow.AddDays(3)
+        });
+        await _context.SaveChangesAsync();
+
+        var result = await _sut.GetVehicles(new VehicleQueryParameters { Provinces = ["ON"] });
+
+        var ok = Assert.IsType<OkObjectResult>(result);
+        var paged = Assert.IsType<PagedResult<VehicleListDto>>(ok.Value);
+        Assert.Single(paged.Items);
+        Assert.Equal("on1", paged.Items[0].Id);
+    }
+
+    [Fact]
+    public async Task GetVehicles_DtoIncludesReservePriceAndImageCount()
+    {
+        _context.Vehicles.Add(new Vehicle
+        {
+            Id = "r1", Vin = "r1", Year = 2022, Make = "BMW", Model = "3 Series",
+            CurrentBidAmount = 30000m, ReservePrice = 35000m, ConditionGrade = 4m,
+            TitleStatus = "clean", AuctionEnd = DateTime.UtcNow.AddDays(3),
+            ImageUrl = "https://example.com/img.jpg",
+            PlaceholderImages = "[\"https://example.com/2.jpg\",\"https://example.com/3.jpg\"]"
+        });
+        await _context.SaveChangesAsync();
+
+        var result = await _sut.GetVehicles(new VehicleQueryParameters());
+
+        var ok = Assert.IsType<OkObjectResult>(result);
+        var paged = Assert.IsType<PagedResult<VehicleListDto>>(ok.Value);
+        var dto = paged.Items.Single();
+        Assert.Equal(35000m, dto.ReservePrice);
+        Assert.Equal(3, dto.ImageCount); // 1 primary + 2 placeholders
+        Assert.Equal(2, dto.PlaceholderImages.Count);
+    }
+
     public void Dispose()
     {
         _context.Database.CloseConnection();

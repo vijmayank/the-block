@@ -23,12 +23,22 @@ public class VehicleService(IVehicleRepository repo) : IVehicleService
             }
         }
 
-        if (p.Makes is { Count: > 0 })       query = query.Where(v => p.Makes.Contains(v.Make));
-        if (p.BodyStyles is { Count: > 0 })   query = query.Where(v => p.BodyStyles.Select(b => b.ToLower()).Contains(v.BodyStyle!.ToLower()));
-        if (p.MinPrice.HasValue)  query = query.Where(v => v.CurrentBidAmount >= p.MinPrice.Value);
-        if (p.MaxPrice.HasValue)  query = query.Where(v => v.CurrentBidAmount <= p.MaxPrice.Value);
-        if (p.MinGrade.HasValue)  query = query.Where(v => v.ConditionGrade >= p.MinGrade.Value);
-        if (p.TitleStatuses is { Count: > 0 }) query = query.Where(v => p.TitleStatuses.Contains(v.TitleStatus));
+        if (p.Makes is { Count: > 0 })
+            query = query.Where(v => p.Makes.Contains(v.Make));
+        if (p.BodyStyles is { Count: > 0 })
+            query = query.Where(v => p.BodyStyles.Select(b => b.ToLower()).Contains(v.BodyStyle!.ToLower()));
+        if (p.FuelTypes is { Count: > 0 })
+            query = query.Where(v => p.FuelTypes.Contains(v.FuelType));
+        if (p.Provinces is { Count: > 0 })
+            query = query.Where(v => p.Provinces.Contains(v.Province));
+        if (p.MinPrice.HasValue)
+            query = query.Where(v => v.CurrentBidAmount >= p.MinPrice.Value);
+        if (p.MaxPrice.HasValue)
+            query = query.Where(v => v.CurrentBidAmount <= p.MaxPrice.Value);
+        if (p.MinGrade.HasValue)
+            query = query.Where(v => v.ConditionGrade >= p.MinGrade.Value);
+        if (p.TitleStatuses is { Count: > 0 })
+            query = query.Where(v => p.TitleStatuses.Contains(v.TitleStatus));
 
         query = p.Sort switch
         {
@@ -40,19 +50,35 @@ public class VehicleService(IVehicleRepository repo) : IVehicleService
         };
 
         var total = await query.CountAsync();
-        var items = await query
+
+        // Two-step: fetch raw rows first so JSON deserialization runs in memory, not in SQL
+        var rawItems = await query
             .Skip((p.Page - 1) * p.PageSize)
             .Take(p.PageSize)
-            .Select(v => new VehicleListDto
+            .Select(v => new {
+                v.Id, v.Year, v.Make, v.Model, v.Trim, v.BodyStyle, v.ExteriorColor,
+                v.ConditionGrade, v.TitleStatus, v.City, v.Province,
+                v.CurrentBidAmount, v.BidCount, v.AuctionEnd, v.ImageUrl,
+                v.ReservePrice, v.PlaceholderImages
+            })
+            .ToListAsync();
+
+        var items = rawItems.Select(v =>
+        {
+            var extras = JsonSerializer.Deserialize<List<string>>(v.PlaceholderImages) ?? new();
+            return new VehicleListDto
             {
                 Id = v.Id, Year = v.Year, Make = v.Make, Model = v.Model,
                 Trim = v.Trim, BodyStyle = v.BodyStyle, ExteriorColor = v.ExteriorColor,
                 ConditionGrade = v.ConditionGrade, TitleStatus = v.TitleStatus,
                 City = v.City, Province = v.Province,
                 CurrentBidAmount = v.CurrentBidAmount, BidCount = v.BidCount,
-                AuctionEnd = v.AuctionEnd, ImageUrl = v.ImageUrl
-            })
-            .ToListAsync();
+                AuctionEnd = v.AuctionEnd, ImageUrl = v.ImageUrl,
+                ReservePrice = v.ReservePrice,
+                ImageCount = (v.ImageUrl != null ? 1 : 0) + extras.Count,
+                PlaceholderImages = extras,
+            };
+        }).ToList();
 
         return new PagedResult<VehicleListDto>
         {
