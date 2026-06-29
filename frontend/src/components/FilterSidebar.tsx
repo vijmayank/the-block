@@ -1,12 +1,31 @@
+import { useState } from 'react'
+import { ChevronDown, ChevronRight } from 'lucide-react'
+import { Slider } from './ui/slider'
 import type { VehicleFilters } from '../types'
 
+const FUEL_TYPES = ['Gasoline', 'Diesel', 'Electric', 'Hybrid', 'Plug-in Hybrid']
+const PROVINCES = ['AB', 'BC', 'MB', 'NB', 'NL', 'NS', 'ON', 'PE', 'QC', 'SK', 'NT', 'NU', 'YT']
 const BODY_STYLES = ['Sedan', 'SUV', 'Truck', 'Hatchback', 'Coupe']
-const TITLE_STATUSES = ['clean', 'rebuilt', 'salvage']
+const TITLE_STATUSES = ['clean', 'rebuilt', 'salvage', 'lien', 'missing']
+const MAX_PRICE = 200000
+const PRICE_STEP = 500
 
-interface Props {
-  makes: string[]
-  filters: VehicleFilters
-  onChange: (f: VehicleFilters) => void
+function CollapsibleSection({ title, children, defaultOpen = true }: {
+  title: string; children: React.ReactNode; defaultOpen?: boolean
+}) {
+  const [open, setOpen] = useState(defaultOpen)
+  return (
+    <section>
+      <button
+        onClick={() => setOpen(o => !o)}
+        className="flex items-center justify-between w-full text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3"
+      >
+        {title}
+        {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+      </button>
+      {open && children}
+    </section>
+  )
 }
 
 function toggle(arr: string[] | undefined, value: string): string[] | undefined {
@@ -17,13 +36,28 @@ function toggle(arr: string[] | undefined, value: string): string[] | undefined 
   return next.length > 0 ? next : undefined
 }
 
+interface Props {
+  makes: string[]
+  filters: VehicleFilters
+  onChange: (f: VehicleFilters) => void
+}
+
 export function FilterSidebar({ makes, filters, onChange }: Props) {
   const update = (patch: Partial<VehicleFilters>) => onChange({ ...filters, ...patch, page: 1 })
 
+  const minPrice = filters.minPrice ?? 0
+  const maxPrice = filters.maxPrice ?? MAX_PRICE
+
+  const conditionLabel = (grade: number) => {
+    if (grade >= 4) return 'Excellent'
+    if (grade >= 3) return 'Good'
+    if (grade >= 2) return 'Fair'
+    return 'Poor'
+  }
+
   return (
     <aside className="w-60 flex-shrink-0 space-y-6">
-      <section>
-        <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Make</h3>
+      <CollapsibleSection title="Make">
         <div className="space-y-2">
           {makes.map(m => (
             <label key={m} className="flex items-center gap-2 cursor-pointer text-sm text-slate-700">
@@ -35,46 +69,103 @@ export function FilterSidebar({ makes, filters, onChange }: Props) {
             </label>
           ))}
         </div>
-      </section>
+      </CollapsibleSection>
 
-      <section>
-        <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Body Style</h3>
-        <div className="flex flex-wrap gap-2">
+      <CollapsibleSection title="Body Style">
+        <div className="space-y-2">
           {BODY_STYLES.map(b => (
-            <button key={b}
-              className={`text-xs px-3 py-1 rounded-full border transition-colors ${
-                filters.bodyStyles?.includes(b) ? 'bg-slate-900 text-white border-slate-900' : 'border-slate-200 text-slate-600 hover:border-slate-400'
-              }`}
-              onClick={() => update({ bodyStyles: toggle(filters.bodyStyles, b) })}>
+            <label key={b} className="flex items-center gap-2 cursor-pointer text-sm text-slate-700">
+              <input type="checkbox" className="rounded"
+                checked={filters.bodyStyles?.includes(b) ?? false}
+                onChange={() => update({ bodyStyles: toggle(filters.bodyStyles, b) })}
+              />
               {b}
-            </button>
+            </label>
           ))}
         </div>
-      </section>
+      </CollapsibleSection>
 
-      <section>
-        <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Title Status</h3>
-        <div className="flex flex-wrap gap-2">
-          {TITLE_STATUSES.map(t => (
-            <button key={t}
-              className={`text-xs px-3 py-1 rounded-full border capitalize transition-colors ${
-                filters.titleStatuses?.includes(t) ? 'bg-slate-900 text-white border-slate-900' : 'border-slate-200 text-slate-600 hover:border-slate-400'
-              }`}
-              onClick={() => update({ titleStatuses: toggle(filters.titleStatuses, t) })}>
-              {t}
-            </button>
+      <CollapsibleSection title="Fuel Type">
+        <div className="space-y-2">
+          {FUEL_TYPES.map(f => (
+            <label key={f} className="flex items-center gap-2 cursor-pointer text-sm text-slate-700">
+              <input type="checkbox" className="rounded"
+                checked={filters.fuelTypes?.includes(f) ?? false}
+                onChange={() => update({ fuelTypes: toggle(filters.fuelTypes, f) })}
+              />
+              {f}
+            </label>
           ))}
         </div>
-      </section>
+      </CollapsibleSection>
 
-      <section>
-        <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Min Grade</h3>
-        <input type="range" min="1" max="5" step="0.5"
+      <CollapsibleSection title="Province">
+        <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+          {PROVINCES.map(p => (
+            <label key={p} className="flex items-center gap-2 cursor-pointer text-sm text-slate-700">
+              <input type="checkbox" className="rounded"
+                checked={filters.provinces?.includes(p) ?? false}
+                onChange={() => update({ provinces: toggle(filters.provinces, p) })}
+              />
+              {p}
+            </label>
+          ))}
+        </div>
+      </CollapsibleSection>
+
+      <CollapsibleSection title="Price Range">
+        <Slider
+          min={0}
+          max={MAX_PRICE}
+          step={PRICE_STEP}
+          value={[minPrice, maxPrice]}
+          onValueChange={([min, max]: number[]) =>
+            update({
+              minPrice: min === 0 ? undefined : min,
+              maxPrice: max === MAX_PRICE ? undefined : max,
+            })
+          }
+          className="mb-3"
+        />
+        <div className="flex justify-between text-xs text-slate-500">
+          <span>${minPrice.toLocaleString()}</span>
+          <span>
+            {maxPrice >= MAX_PRICE
+              ? `$${MAX_PRICE.toLocaleString()}+`
+              : `$${maxPrice.toLocaleString()}`}
+          </span>
+        </div>
+      </CollapsibleSection>
+
+      <CollapsibleSection title="Condition">
+        <input
+          type="range" min="1" max="5" step="0.5"
           value={filters.minGrade ?? 1}
-          onChange={e => update({ minGrade: parseFloat(e.target.value) === 1 ? undefined : parseFloat(e.target.value) })}
-          className="w-full" />
-        <p className="text-xs text-slate-500 mt-1">{filters.minGrade ?? 1}+ / 5</p>
-      </section>
+          onChange={e => {
+            const val = parseFloat(e.target.value)
+            update({ minGrade: val === 1 ? undefined : val })
+          }}
+          className="w-full accent-slate-900"
+        />
+        <div className="flex justify-between text-xs text-slate-500 mt-1">
+          <span>{conditionLabel(filters.minGrade ?? 1)}+</span>
+          <span>{filters.minGrade ?? 1} / 5</span>
+        </div>
+      </CollapsibleSection>
+
+      <CollapsibleSection title="Title Status">
+        <div className="space-y-2">
+          {TITLE_STATUSES.map(t => (
+            <label key={t} className="flex items-center gap-2 cursor-pointer text-sm text-slate-700 capitalize">
+              <input type="checkbox" className="rounded"
+                checked={filters.titleStatuses?.includes(t) ?? false}
+                onChange={() => update({ titleStatuses: toggle(filters.titleStatuses, t) })}
+              />
+              {t}
+            </label>
+          ))}
+        </div>
+      </CollapsibleSection>
     </aside>
   )
 }
