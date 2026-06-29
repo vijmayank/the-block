@@ -9,6 +9,14 @@ interface Props {
   onChange: (f: VehicleFilters) => void
 }
 
+function toggle(arr: string[] | undefined, value: string): string[] | undefined {
+  const current = arr ?? []
+  const next = current.includes(value)
+    ? current.filter(v => v !== value)
+    : [...current, value]
+  return next.length > 0 ? next : undefined
+}
+
 export function FilterSidebar({ makes, filters, onChange }: Props) {
   const update = (patch: Partial<VehicleFilters>) => onChange({ ...filters, ...patch, page: 1 })
 
@@ -20,8 +28,8 @@ export function FilterSidebar({ makes, filters, onChange }: Props) {
           {makes.map(m => (
             <label key={m} className="flex items-center gap-2 cursor-pointer text-sm text-slate-700">
               <input type="checkbox" className="rounded"
-                checked={filters.make === m}
-                onChange={() => update({ make: filters.make === m ? undefined : m })}
+                checked={filters.makes?.includes(m) ?? false}
+                onChange={() => update({ makes: toggle(filters.makes, m) })}
               />
               {m}
             </label>
@@ -35,9 +43,9 @@ export function FilterSidebar({ makes, filters, onChange }: Props) {
           {BODY_STYLES.map(b => (
             <button key={b}
               className={`text-xs px-3 py-1 rounded-full border transition-colors ${
-                filters.bodyStyle === b ? 'bg-slate-900 text-white border-slate-900' : 'border-slate-200 text-slate-600 hover:border-slate-400'
+                filters.bodyStyles?.includes(b) ? 'bg-slate-900 text-white border-slate-900' : 'border-slate-200 text-slate-600 hover:border-slate-400'
               }`}
-              onClick={() => update({ bodyStyle: filters.bodyStyle === b ? undefined : b })}>
+              onClick={() => update({ bodyStyles: toggle(filters.bodyStyles, b) })}>
               {b}
             </button>
           ))}
@@ -50,9 +58,9 @@ export function FilterSidebar({ makes, filters, onChange }: Props) {
           {TITLE_STATUSES.map(t => (
             <button key={t}
               className={`text-xs px-3 py-1 rounded-full border capitalize transition-colors ${
-                filters.titleStatus === t ? 'bg-slate-900 text-white border-slate-900' : 'border-slate-200 text-slate-600 hover:border-slate-400'
+                filters.titleStatuses?.includes(t) ? 'bg-slate-900 text-white border-slate-900' : 'border-slate-200 text-slate-600 hover:border-slate-400'
               }`}
-              onClick={() => update({ titleStatus: filters.titleStatus === t ? undefined : t })}>
+              onClick={() => update({ titleStatuses: toggle(filters.titleStatuses, t) })}>
               {t}
             </button>
           ))}

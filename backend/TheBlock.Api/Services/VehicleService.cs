@@ -19,12 +19,12 @@ public class VehicleService(IVehicleRepository repo) : IVehicleService
                 v.Vin.ToLower().Contains(search) || v.Year.ToString().Contains(search));
         }
 
-        if (!string.IsNullOrWhiteSpace(p.Make))     query = query.Where(v => v.Make == p.Make);
-        if (!string.IsNullOrWhiteSpace(p.BodyStyle)) query = query.Where(v => v.BodyStyle.ToLower() == p.BodyStyle.ToLower());
+        if (p.Makes is { Count: > 0 })       query = query.Where(v => p.Makes.Contains(v.Make));
+        if (p.BodyStyles is { Count: > 0 })   query = query.Where(v => p.BodyStyles.Select(b => b.ToLower()).Contains(v.BodyStyle!.ToLower()));
         if (p.MinPrice.HasValue)  query = query.Where(v => v.CurrentBidAmount >= p.MinPrice.Value);
         if (p.MaxPrice.HasValue)  query = query.Where(v => v.CurrentBidAmount <= p.MaxPrice.Value);
         if (p.MinGrade.HasValue)  query = query.Where(v => v.ConditionGrade >= p.MinGrade.Value);
-        if (!string.IsNullOrWhiteSpace(p.TitleStatus)) query = query.Where(v => v.TitleStatus == p.TitleStatus);
+        if (p.TitleStatuses is { Count: > 0 }) query = query.Where(v => p.TitleStatuses.Contains(v.TitleStatus));
 
         query = p.Sort switch
         {

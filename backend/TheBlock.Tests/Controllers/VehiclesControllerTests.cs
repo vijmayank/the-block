@@ -58,7 +58,7 @@ public class VehiclesControllerTests : IDisposable
         _context.Vehicles.Add(MakeVehicle("h1", make: "Honda"));
         await _context.SaveChangesAsync();
 
-        var result = await _sut.GetVehicles(new VehicleQueryParameters { Make = "Toyota" });
+        var result = await _sut.GetVehicles(new VehicleQueryParameters { Makes = ["Toyota"] });
 
         var ok = Assert.IsType<OkObjectResult>(result);
         var paged = Assert.IsType<PagedResult<VehicleListDto>>(ok.Value);

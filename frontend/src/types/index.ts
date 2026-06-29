@@ -63,12 +63,12 @@ export interface BidPlacedEvent {
 
 export interface VehicleFilters {
   search?: string
-  make?: string
-  bodyStyle?: string
+  makes?: string[]
+  bodyStyles?: string[]
   minPrice?: number
   maxPrice?: number
   minGrade?: number
-  titleStatus?: string
+  titleStatuses?: string[]
   sort?: string
   page?: number
   pageSize?: number
