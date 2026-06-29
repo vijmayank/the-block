@@ -95,7 +95,7 @@ public static class SeedData
         if (string.IsNullOrEmpty(unsplashKey))
             return (staticImages.FirstOrDefault(), staticImages.Skip(1).ToList());
 
-        var cacheKey = $"{v.Year}:{v.Make}:{v.Model}";
+        var cacheKey = $"{v.Make}:{v.Model}";
         if (cache.TryGetValue(cacheKey, out var cached))
         {
             return cached.Count > 0

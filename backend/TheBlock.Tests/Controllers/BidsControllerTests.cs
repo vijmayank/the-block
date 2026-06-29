@@ -9,6 +9,7 @@ using TheBlock.Api.DTOs;
 using TheBlock.Api.Hubs;
 using TheBlock.Api.Models;
 using TheBlock.Api.Services;
+using TheBlock.Tests.Services;
 using Xunit;
 
 namespace TheBlock.Tests.Controllers;
