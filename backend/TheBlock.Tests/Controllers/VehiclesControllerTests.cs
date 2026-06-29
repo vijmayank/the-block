@@ -4,6 +4,7 @@ using TheBlock.Api.Controllers;
 using TheBlock.Api.Data;
 using TheBlock.Api.DTOs;
 using TheBlock.Api.Models;
+using TheBlock.Api.Services;
 using Xunit;
 
 namespace TheBlock.Tests.Controllers;
@@ -21,7 +22,9 @@ public class VehiclesControllerTests : IDisposable
         _context = new AppDbContext(options);
         _context.Database.OpenConnection();
         _context.Database.EnsureCreated();
-        _sut = new VehiclesController(_context);
+        var repo = new VehicleRepository(_context);
+        var service = new VehicleService(repo);
+        _sut = new VehiclesController(service);
     }
 
     private Vehicle MakeVehicle(string id, string make = "Toyota", string bodyStyle = "Sedan",
@@ -39,7 +42,7 @@ public class VehiclesControllerTests : IDisposable
             Enumerable.Range(1, 25).Select(i => MakeVehicle($"id-{i}")));
         await _context.SaveChangesAsync();
 
-        var result = await _sut.GetVehicles();
+        var result = await _sut.GetVehicles(new VehicleQueryParameters());
 
         var ok = Assert.IsType<OkObjectResult>(result);
         var paged = Assert.IsType<PagedResult<VehicleListDto>>(ok.Value);
@@ -55,7 +58,7 @@ public class VehiclesControllerTests : IDisposable
         _context.Vehicles.Add(MakeVehicle("h1", make: "Honda"));
         await _context.SaveChangesAsync();
 
-        var result = await _sut.GetVehicles(make: "Toyota");
+        var result = await _sut.GetVehicles(new VehicleQueryParameters { Make = "Toyota" });
 
         var ok = Assert.IsType<OkObjectResult>(result);
         var paged = Assert.IsType<PagedResult<VehicleListDto>>(ok.Value);
@@ -78,7 +81,7 @@ public class VehiclesControllerTests : IDisposable
         });
         await _context.SaveChangesAsync();
 
-        var result = await _sut.GetVehicles(search: "Camry");
+        var result = await _sut.GetVehicles(new VehicleQueryParameters { Search = "Camry" });
 
         var ok = Assert.IsType<OkObjectResult>(result);
         var paged = Assert.IsType<PagedResult<VehicleListDto>>(ok.Value);

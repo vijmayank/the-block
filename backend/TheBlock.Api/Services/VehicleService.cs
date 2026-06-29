@@ -1,0 +1,84 @@
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using TheBlock.Api.Data;
+using TheBlock.Api.DTOs;
+
+namespace TheBlock.Api.Services;
+
+public class VehicleService(IVehicleRepository repo) : IVehicleService
+{
+    public async Task<PagedResult<VehicleListDto>> GetVehiclesAsync(VehicleQueryParameters p)
+    {
+        var query = repo.GetQueryable();
+
+        if (!string.IsNullOrWhiteSpace(p.Search))
+            query = query.Where(v =>
+                v.Make.Contains(p.Search) || v.Model.Contains(p.Search) ||
+                v.Vin.Contains(p.Search) || v.Year.ToString().Contains(p.Search));
+
+        if (!string.IsNullOrWhiteSpace(p.Make))     query = query.Where(v => v.Make == p.Make);
+        if (!string.IsNullOrWhiteSpace(p.BodyStyle)) query = query.Where(v => v.BodyStyle == p.BodyStyle);
+        if (p.MinPrice.HasValue)  query = query.Where(v => v.CurrentBidAmount >= p.MinPrice.Value);
+        if (p.MaxPrice.HasValue)  query = query.Where(v => v.CurrentBidAmount <= p.MaxPrice.Value);
+        if (p.MinGrade.HasValue)  query = query.Where(v => v.ConditionGrade >= p.MinGrade.Value);
+        if (!string.IsNullOrWhiteSpace(p.TitleStatus)) query = query.Where(v => v.TitleStatus == p.TitleStatus);
+
+        query = p.Sort switch
+        {
+            "priceAsc"  => query.OrderBy(v => v.CurrentBidAmount),
+            "priceDesc" => query.OrderByDescending(v => v.CurrentBidAmount),
+            "gradeDesc" => query.OrderByDescending(v => v.ConditionGrade),
+            "newestBid" => query.OrderByDescending(v => v.BidCount),
+            _           => query.OrderByDescending(v => v.BidCount)
+        };
+
+        var total = await query.CountAsync();
+        var items = await query
+            .Skip((p.Page - 1) * p.PageSize)
+            .Take(p.PageSize)
+            .Select(v => new VehicleListDto
+            {
+                Id = v.Id, Year = v.Year, Make = v.Make, Model = v.Model,
+                Trim = v.Trim, BodyStyle = v.BodyStyle, ExteriorColor = v.ExteriorColor,
+                ConditionGrade = v.ConditionGrade, TitleStatus = v.TitleStatus,
+                City = v.City, Province = v.Province,
+                CurrentBidAmount = v.CurrentBidAmount, BidCount = v.BidCount,
+                AuctionEnd = v.AuctionEnd, ImageUrl = v.ImageUrl
+            })
+            .ToListAsync();
+
+        return new PagedResult<VehicleListDto>
+        {
+            Items = items, Total = total, Page = p.Page, PageSize = p.PageSize
+        };
+    }
+
+    public async Task<VehicleDetailDto?> GetVehicleByIdAsync(string id)
+    {
+        var v = await repo.GetByIdWithBidsAsync(id);
+        if (v is null) return null;
+
+        return new VehicleDetailDto
+        {
+            Id = v.Id, Vin = v.Vin, Lot = v.Lot, Year = v.Year, Make = v.Make,
+            Model = v.Model, Trim = v.Trim, BodyStyle = v.BodyStyle,
+            ExteriorColor = v.ExteriorColor, InteriorColor = v.InteriorColor,
+            Engine = v.Engine, Transmission = v.Transmission, Drivetrain = v.Drivetrain,
+            FuelType = v.FuelType, OdometerKm = v.OdometerKm,
+            ConditionGrade = v.ConditionGrade, ConditionReport = v.ConditionReport,
+            DamageNotes = JsonSerializer.Deserialize<List<string>>(v.DamageNotes) ?? new(),
+            TitleStatus = v.TitleStatus, City = v.City, Province = v.Province,
+            AuctionStart = v.AuctionStart, AuctionEnd = v.AuctionEnd,
+            StartingBid = v.StartingBid, ReservePrice = v.ReservePrice,
+            BuyNowPrice = v.BuyNowPrice, SellingDealership = v.SellingDealership,
+            CurrentBidAmount = v.CurrentBidAmount, BidCount = v.BidCount,
+            ImageUrl = v.ImageUrl,
+            PlaceholderImages = JsonSerializer.Deserialize<List<string>>(v.PlaceholderImages) ?? new(),
+            RecentBids = v.Bids.Select(b => new BidDto
+            {
+                Id = b.Id, Amount = b.Amount, BidderName = b.BidderName,
+                IsBot = b.IsBot, PlacedAt = b.PlacedAt
+            }).ToList()
+        };
+    }
+}
