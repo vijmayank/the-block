@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
+import { LayoutGrid, List } from 'lucide-react'
 import { getVehicles } from '../lib/api'
 import { VehicleCard } from '../components/VehicleCard'
+import { VehicleListRow } from '../components/VehicleListRow'
 import { FilterSidebar } from '../components/FilterSidebar'
 import type { PagedResult, VehicleFilters, VehicleListItem } from '../types'
 
@@ -17,8 +19,10 @@ export function InventoryPage() {
   const [makes, setMakes] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>(
+    () => (localStorage.getItem('the-block:viewMode') as 'grid' | 'list') ?? 'grid'
+  )
 
-  // Primary effect: re-runs on filter change
   useEffect(() => {
     setLoading(true)
     setError(null)
@@ -28,15 +32,19 @@ export function InventoryPage() {
       .finally(() => setLoading(false))
   }, [filters])
 
-  // Makes list: fetched once on mount
   useEffect(() => {
     getVehicles({ pageSize: 200 })
       .then(all => {
         const unique = [...new Set(all.items.map(v => v.make))].sort()
         setMakes(unique)
       })
-      .catch(() => {/* sidebar stays empty on error */})
+      .catch(() => {})
   }, [])
+
+  const handleViewMode = (mode: 'grid' | 'list') => {
+    setViewMode(mode)
+    localStorage.setItem('the-block:viewMode', mode)
+  }
 
   const totalPages = result ? Math.ceil(result.total / 20) : 0
 
@@ -62,6 +70,24 @@ export function InventoryPage() {
             onChange={e => setFilters(f => ({ ...f, sort: e.target.value, page: 1 }))}>
             {SORT_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
+          <div className="flex gap-1 border border-slate-200 rounded-lg p-0.5">
+            <button
+              onClick={() => handleViewMode('grid')}
+              className={`p-1.5 rounded transition-colors ${viewMode === 'grid' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:text-slate-700'}`}
+              title="Grid view"
+              aria-label="Grid view"
+            >
+              <LayoutGrid size={16} />
+            </button>
+            <button
+              onClick={() => handleViewMode('list')}
+              className={`p-1.5 rounded transition-colors ${viewMode === 'list' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:text-slate-700'}`}
+              title="List view"
+              aria-label="List view"
+            >
+              <List size={16} />
+            </button>
+          </div>
         </div>
 
         <div className="flex gap-8">
@@ -75,15 +101,24 @@ export function InventoryPage() {
             ) : (
               <>
                 <p className="text-xs text-slate-400 mb-4">{result?.total} vehicles</p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                  {result?.items.map(v => <VehicleCard key={v.id} vehicle={v} />)}
-                </div>
+
+                {viewMode === 'grid' ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                    {result?.items.map(v => <VehicleCard key={v.id} vehicle={v} />)}
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-3">
+                    {result?.items.map(v => <VehicleListRow key={v.id} vehicle={v} />)}
+                  </div>
+                )}
 
                 {totalPages > 1 && (
                   <div className="flex gap-2 mt-8 justify-center">
                     {Array.from({ length: totalPages }, (_, i) => i + 1).map(p => (
                       <button key={p}
-                        className={`w-8 h-8 text-sm rounded ${(filters.page ?? 1) === p ? 'bg-slate-900 text-white' : 'border border-slate-200 text-slate-600 hover:border-slate-400'}`}
+                        className={`w-8 h-8 text-sm rounded ${(filters.page ?? 1) === p
+                          ? 'bg-slate-900 text-white'
+                          : 'border border-slate-200 text-slate-600 hover:border-slate-400'}`}
                         onClick={() => setFilters(f => ({ ...f, page: p }))}>
                         {p}
                       </button>
