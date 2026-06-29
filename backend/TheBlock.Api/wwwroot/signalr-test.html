@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head><title>SignalR Bid Test</title></head>
+<body>
+<h2>SignalR Bid Test</h2>
+<p>Vehicle ID: <input id="vid" value="" placeholder="paste a vehicle id" style="width:320px"/></p>
+<button onclick="join()">Join Auction</button>
+<hr/>
+<p>Place bid: Amount <input id="amount" type="number" value="100"/>
+  Name <input id="name" value="Tester"/>
+  <button onclick="placeBid()">Bid</button></p>
+<hr/>
+<h3>Live Feed</h3>
+<ul id="feed"></ul>
+<script src="https://cdn.jsdelivr.net/npm/@microsoft/signalr@8/dist/browser/signalr.min.js"></script>
+<script>
+  const conn = new signalR.HubConnectionBuilder()
+    .withUrl("/hubs/bid")
+    .withAutomaticReconnect()
+    .build();
+
+  conn.on("BidPlaced", (evt) => {
+    const li = document.createElement("li");
+    li.textContent = `${evt.bidderName} bid $${evt.amount} (bot: ${evt.isBot})`;
+    document.getElementById("feed").prepend(li);
+  });
+
+  conn.start().then(() => console.log("Connected"));
+
+  function join() {
+    const vid = document.getElementById("vid").value;
+    conn.invoke("JoinVehicleGroup", vid);
+    console.log("Joined vehicle-" + vid);
+  }
+
+  function placeBid() {
+    const vid = document.getElementById("vid").value;
+    const amount = parseFloat(document.getElementById("amount").value);
+    const name = document.getElementById("name").value;
+    fetch(`/api/vehicles/${vid}/bids`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ amount, bidderName: name })
+    }).then(r => r.json()).then(console.log);
+  }
+</script>
+</body>
+</html>
