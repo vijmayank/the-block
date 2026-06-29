@@ -10,6 +10,8 @@ const vehicle: VehicleListItem = {
   currentBidAmount: 15000, bidCount: 5,
   auctionEnd: new Date(Date.now() + 86400000).toISOString(),
   imageUrl: 'https://example.com/car.jpg',
+  imageCount: 1,
+  placeholderImages: [],
 }
 
 const wrap = (ui: React.ReactElement) =>

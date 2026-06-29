@@ -28,9 +28,9 @@ public class VehicleService(IVehicleRepository repo) : IVehicleService
         if (p.BodyStyles is { Count: > 0 })
             query = query.Where(v => p.BodyStyles.Select(b => b.ToLower()).Contains(v.BodyStyle!.ToLower()));
         if (p.FuelTypes is { Count: > 0 })
-            query = query.Where(v => p.FuelTypes.Contains(v.FuelType));
+            query = query.Where(v => p.FuelTypes.Select(f => f.ToLower()).Contains(v.FuelType!.ToLower()));
         if (p.Provinces is { Count: > 0 })
-            query = query.Where(v => p.Provinces.Contains(v.Province));
+            query = query.Where(v => p.Provinces.Select(pr => pr.ToLower()).Contains(v.Province!.ToLower()));
         if (p.MinPrice.HasValue)
             query = query.Where(v => v.CurrentBidAmount >= p.MinPrice.Value);
         if (p.MaxPrice.HasValue)
@@ -38,7 +38,7 @@ public class VehicleService(IVehicleRepository repo) : IVehicleService
         if (p.MinGrade.HasValue)
             query = query.Where(v => v.ConditionGrade >= p.MinGrade.Value);
         if (p.TitleStatuses is { Count: > 0 })
-            query = query.Where(v => p.TitleStatuses.Contains(v.TitleStatus));
+            query = query.Where(v => p.TitleStatuses.Select(t => t.ToLower()).Contains(v.TitleStatus!.ToLower()));
 
         query = p.Sort switch
         {

@@ -21,12 +21,14 @@ public class BotBiddingService(
     ];
 
     private readonly ConcurrentDictionary<string, bool> _targetedVehicleIds = new();
+    private CancellationToken _ct = CancellationToken.None;
 
     public void AddTargetedVehicle(string vehicleId)
         => _targetedVehicleIds.TryAdd(vehicleId, true);
 
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
+        _ct = ct;
         while (!ct.IsCancellationRequested)
         {
             await Task.Delay(TimeSpan.FromSeconds(30), ct);
@@ -37,7 +39,14 @@ public class BotBiddingService(
 
     public async Task TriggerReactiveAsync(string vehicleId)
     {
-        await Task.Delay(Random.Shared.Next(3000, 10000));
+        try
+        {
+            await Task.Delay(Random.Shared.Next(3000, 10000), _ct);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
         using var scope = services.CreateScope();
         var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var hub = scope.ServiceProvider.GetRequiredService<IHubContext<BidHub>>();
