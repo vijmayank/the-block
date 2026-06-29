@@ -28,9 +28,9 @@ public class VehicleService(IVehicleRepository repo) : IVehicleService
 
         query = p.Sort switch
         {
-            "priceAsc"  => query.OrderBy(v => v.CurrentBidAmount),
-            "priceDesc" => query.OrderByDescending(v => v.CurrentBidAmount),
-            "gradeDesc" => query.OrderByDescending(v => v.ConditionGrade),
+            "priceAsc"  => query.OrderBy(v => (double)v.CurrentBidAmount),
+            "priceDesc" => query.OrderByDescending(v => (double)v.CurrentBidAmount),
+            "gradeDesc" => query.OrderByDescending(v => (double)v.ConditionGrade),
             "newestBid" => query.OrderByDescending(v => v.BidCount),
             _           => query.OrderByDescending(v => v.BidCount)
         };
