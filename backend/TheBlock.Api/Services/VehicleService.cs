@@ -12,12 +12,15 @@ public class VehicleService(IVehicleRepository repo) : IVehicleService
         var query = repo.GetQueryable();
 
         if (!string.IsNullOrWhiteSpace(p.Search))
+        {
+            var search = p.Search.ToLower();
             query = query.Where(v =>
-                v.Make.Contains(p.Search) || v.Model.Contains(p.Search) ||
-                v.Vin.Contains(p.Search) || v.Year.ToString().Contains(p.Search));
+                v.Make.ToLower().Contains(search) || v.Model.ToLower().Contains(search) ||
+                v.Vin.ToLower().Contains(search) || v.Year.ToString().Contains(search));
+        }
 
         if (!string.IsNullOrWhiteSpace(p.Make))     query = query.Where(v => v.Make == p.Make);
-        if (!string.IsNullOrWhiteSpace(p.BodyStyle)) query = query.Where(v => v.BodyStyle == p.BodyStyle);
+        if (!string.IsNullOrWhiteSpace(p.BodyStyle)) query = query.Where(v => v.BodyStyle.ToLower() == p.BodyStyle.ToLower());
         if (p.MinPrice.HasValue)  query = query.Where(v => v.CurrentBidAmount >= p.MinPrice.Value);
         if (p.MaxPrice.HasValue)  query = query.Where(v => v.CurrentBidAmount <= p.MaxPrice.Value);
         if (p.MinGrade.HasValue)  query = query.Where(v => v.ConditionGrade >= p.MinGrade.Value);
