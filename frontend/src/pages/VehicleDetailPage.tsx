@@ -14,7 +14,6 @@ export function VehicleDetailPage() {
   const [loading, setLoading] = useState(true)
   const [bidLoading, setBidLoading] = useState(false)
   const [bidError, setBidError] = useState<string | null>(null)
-  const [toast, setToast] = useState<string | null>(null)
 
   useEffect(() => {
     if (!id) return
@@ -26,9 +25,10 @@ export function VehicleDetailPage() {
 
   useBidHub(id!, (evt: BidPlacedEvent) => {
     setVehicle(v => v ? { ...v, currentBidAmount: evt.amount, bidCount: evt.bidCount } : v)
-    setBids(prev => [{ id: evt.bidId, amount: evt.amount, bidderName: evt.bidderName, isBot: evt.isBot, placedAt: evt.placedAt }, ...prev].slice(0, 20))
-    setToast(`${evt.bidderName} bid $${evt.amount.toLocaleString()}`)
-    setTimeout(() => setToast(null), 4000)
+    setBids(prev => [
+      { id: evt.bidId, amount: evt.amount, bidderName: evt.bidderName, isBot: evt.isBot, placedAt: evt.placedAt },
+      ...prev
+    ].slice(0, 20))
   })
 
   const handleBid = async (amount: number, bidderName: string) => {
@@ -47,11 +47,10 @@ export function VehicleDetailPage() {
   if (loading) return <div className="p-8 text-slate-400">Loading…</div>
   if (!vehicle) return <div className="p-8 text-slate-400">Vehicle not found.</div>
 
-  const images = vehicle.imageUrl
-    ? [vehicle.imageUrl]
-    : vehicle.placeholderImages
-
+  // Combine primary image + additional images into a single ordered array
+  const images = [vehicle.imageUrl, ...vehicle.placeholderImages].filter(Boolean) as string[]
   const damageNotes: string[] = Array.isArray(vehicle.damageNotes) ? vehicle.damageNotes : []
+  const reserveNotMet = vehicle.reservePrice != null && vehicle.currentBidAmount < vehicle.reservePrice
 
   return (
     <div className="min-h-screen bg-white">
@@ -59,12 +58,6 @@ export function VehicleDetailPage() {
         <Link to="/" className="text-sm text-slate-500 hover:text-slate-900">← Back</Link>
         <h1 className="font-bold text-slate-900">{vehicle.year} {vehicle.make} {vehicle.model}</h1>
       </header>
-
-      {toast && (
-        <div className="fixed top-4 right-4 bg-slate-900 text-white px-4 py-3 rounded-lg text-sm shadow-lg z-50 animate-in fade-in">
-          {toast}
-        </div>
-      )}
 
       <div className="max-w-6xl mx-auto px-8 py-8 flex gap-8">
         <div className="flex-1 space-y-8 min-w-0">
@@ -113,6 +106,11 @@ export function VehicleDetailPage() {
         </div>
 
         <div className="w-80 flex-shrink-0 space-y-4 sticky top-6 self-start">
+          {reserveNotMet && (
+            <div className="bg-amber-50 border border-amber-200 rounded-lg px-4 py-2.5 text-sm text-amber-700 text-center">
+              Reserve not met · Reserve: ${vehicle.reservePrice!.toLocaleString()}
+            </div>
+          )}
           <BidPanel
             currentBid={vehicle.currentBidAmount}
             bidCount={vehicle.bidCount}
