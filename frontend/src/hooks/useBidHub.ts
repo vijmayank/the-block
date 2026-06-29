@@ -16,6 +16,7 @@ export function useBidHub(vehicleId: string, onBid: (evt: BidPlacedEvent) => voi
     connRef.current = conn
 
     conn.on('BidPlaced', (evt: BidPlacedEvent) => onBidRef.current(evt))
+    conn.onreconnected(() => conn.invoke('JoinVehicleGroup', vehicleId).catch(console.error))
 
     conn.start()
       .then(() => conn.invoke('JoinVehicleGroup', vehicleId))

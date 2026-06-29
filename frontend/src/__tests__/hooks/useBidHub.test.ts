@@ -5,6 +5,7 @@ vi.mock('@microsoft/signalr', () => {
   const mockConnection = {
     on: vi.fn(),
     off: vi.fn(),
+    onreconnected: vi.fn(),
     start: vi.fn().mockResolvedValue(undefined),
     stop: vi.fn().mockResolvedValue(undefined),
     invoke: vi.fn().mockResolvedValue(undefined),
