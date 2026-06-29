@@ -8,5 +8,6 @@ public record BidPlacedEvent(
     string BidderName,
     bool IsBot,
     int BidCount,
-    DateTime PlacedAt
+    DateTime PlacedAt,
+    string VehicleName = ""
 );

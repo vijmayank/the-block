@@ -43,6 +43,7 @@ public class BidsController(
         var evt = new BidPlacedEvent(vehicleId, bid.Id, bid.Amount, bid.BidderName, false, vehicle.BidCount, bid.PlacedAt);
         await hub.Clients.Group($"vehicle-{vehicleId}").SendAsync("BidPlaced", evt);
 
+        botBidding.AddTargetedVehicle(vehicleId);
         _ = botBidding.TriggerReactiveAsync(vehicleId);
 
         var dto = new BidDto

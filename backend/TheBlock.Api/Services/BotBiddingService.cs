@@ -1,4 +1,5 @@
-﻿// backend/TheBlock.Api/Services/BotBiddingService.cs
+// backend/TheBlock.Api/Services/BotBiddingService.cs
+using System.Collections.Concurrent;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using TheBlock.Api.Data;
@@ -19,6 +20,11 @@ public class BotBiddingService(
         "QuebecWheels", "TorqueSeeker", "NorthernBuyer", "AutoArena_CA"
     ];
 
+    private readonly ConcurrentDictionary<string, bool> _targetedVehicleIds = new();
+
+    public void AddTargetedVehicle(string vehicleId)
+        => _targetedVehicleIds.TryAdd(vehicleId, true);
+
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
         while (!ct.IsCancellationRequested)
@@ -31,7 +37,7 @@ public class BotBiddingService(
 
     public async Task TriggerReactiveAsync(string vehicleId)
     {
-        await Task.Delay(Random.Shared.Next(1000, 3000));
+        await Task.Delay(Random.Shared.Next(3000, 10000));
         using var scope = services.CreateScope();
         var ctx = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var hub = scope.ServiceProvider.GetRequiredService<IHubContext<BidHub>>();
@@ -47,12 +53,22 @@ public class BotBiddingService(
         var hub = scope.ServiceProvider.GetRequiredService<IHubContext<BidHub>>();
         var now = DateTime.UtcNow;
 
-        var vehicles = (await ctx.Vehicles
-            .Where(v => v.AuctionEnd > now && v.BidCount < 10)
+        var targeted = _targetedVehicleIds.Keys.ToList();
+
+        var targetedVehicles = targeted.Count > 0
+            ? await ctx.Vehicles
+                .Where(v => targeted.Contains(v.Id) && v.AuctionEnd > now)
+                .ToListAsync()
+            : new List<Vehicle>();
+
+        var randomVehicles = (await ctx.Vehicles
+            .Where(v => !targeted.Contains(v.Id) && v.AuctionEnd > now && v.BidCount < 10)
             .ToListAsync())
             .OrderBy(_ => Random.Shared.Next())
             .Take(3)
             .ToList();
+
+        var vehicles = targetedVehicles.Concat(randomVehicles).ToList();
 
         foreach (var v in vehicles)
             await TryBotBidAsync(v, ctx, hub);
@@ -76,8 +92,12 @@ public class BotBiddingService(
         vehicle.BidCount++;
         await ctx.SaveChangesAsync();
 
-        var evt = new BidPlacedEvent(vehicle.Id, bid.Id, bid.Amount, botName, true, vehicle.BidCount, bid.PlacedAt);
+        var vehicleName = $"{vehicle.Year} {vehicle.Make} {vehicle.Model}";
+        var evt = new BidPlacedEvent(vehicle.Id, bid.Id, bid.Amount, botName, true,
+            vehicle.BidCount, bid.PlacedAt, vehicleName);
+
         await hub.Clients.Group($"vehicle-{vehicle.Id}").SendAsync("BidPlaced", evt);
+        await hub.Clients.Group("global-bot-bids").SendAsync("BotBidPlaced", evt);
         logger.LogInformation("Bot {Name} bid ${Amount} on {Id}", botName, decision.Amount, vehicle.Id);
     }
 }
