@@ -12,7 +12,7 @@ export async function getVehicles(filters: VehicleFilters = {}): Promise<PagedRe
   if (filters.minGrade != null) params.set('minGrade', String(filters.minGrade))
   if (filters.titleStatus) params.set('titleStatus', filters.titleStatus)
   if (filters.sort)       params.set('sort', filters.sort)
-  if (filters.page)       params.set('page', String(filters.page))
+  if (filters.page != null) params.set('page', String(filters.page))
   params.set('pageSize', String(filters.pageSize ?? 20))
 
   const res = await fetch(`${BASE}/vehicles?${params}`)

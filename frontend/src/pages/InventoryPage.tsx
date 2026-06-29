@@ -17,18 +17,23 @@ export function InventoryPage() {
   const [makes, setMakes] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
 
+  // Primary effect: re-runs on filter change
   useEffect(() => {
     setLoading(true)
-    getVehicles(filters).then(r => {
-      setResult(r)
-      if (makes.length === 0) {
-        getVehicles({ pageSize: 200 }).then(all => {
-          const unique = [...new Set(all.items.map(v => v.make))].sort()
-          setMakes(unique)
-        })
-      }
-    }).finally(() => setLoading(false))
+    getVehicles(filters)
+      .then(r => setResult(r))
+      .finally(() => setLoading(false))
   }, [filters])
+
+  // Makes list: fetched once on mount
+  useEffect(() => {
+    getVehicles({ pageSize: 200 })
+      .then(all => {
+        const unique = [...new Set(all.items.map(v => v.make))].sort()
+        setMakes(unique)
+      })
+      .catch(() => {/* sidebar stays empty on error */})
+  }, [])
 
   const totalPages = result ? Math.ceil(result.total / 20) : 0
 
