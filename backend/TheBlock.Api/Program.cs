@@ -1,6 +1,8 @@
 // backend/TheBlock.Api/Program.cs
 using Microsoft.EntityFrameworkCore;
 using TheBlock.Api.Data;
+using TheBlock.Api.Hubs;
+using TheBlock.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,6 +19,9 @@ builder.Services.AddCors(opt =>
         .AllowAnyHeader()
         .AllowAnyMethod()));
 
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<IBotBiddingService, NullBotBiddingService>();
+
 var app = builder.Build();
 
 // Seed on startup
@@ -32,5 +37,6 @@ using (var scope = app.Services.CreateScope())
 app.UseSwagger();
 app.UseSwaggerUI();
 app.UseCors();
+app.MapHub<BidHub>("/hubs/bid");
 app.MapControllers();
 app.Run();
