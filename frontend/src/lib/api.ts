@@ -7,6 +7,8 @@ export async function getVehicles(filters: VehicleFilters = {}): Promise<PagedRe
   if (filters.search)     params.set('search', filters.search)
   filters.makes?.forEach(m => params.append('makes', m))
   filters.bodyStyles?.forEach(b => params.append('bodyStyles', b))
+  filters.fuelTypes?.forEach(f => params.append('fuelTypes', f))
+  filters.provinces?.forEach(p => params.append('provinces', p))
   if (filters.minPrice != null) params.set('minPrice', String(filters.minPrice))
   if (filters.maxPrice != null) params.set('maxPrice', String(filters.maxPrice))
   if (filters.minGrade != null) params.set('minGrade', String(filters.minGrade))

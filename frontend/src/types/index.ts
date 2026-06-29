@@ -14,6 +14,9 @@ export interface VehicleListItem {
   bidCount: number
   auctionEnd: string
   imageUrl?: string
+  reservePrice?: number
+  imageCount: number
+  placeholderImages: string[]
 }
 
 export interface BidItem {
@@ -40,7 +43,6 @@ export interface VehicleDetail extends VehicleListItem {
   reservePrice?: number
   buyNowPrice?: number
   sellingDealership?: string
-  placeholderImages: string[]
   recentBids: BidItem[]
 }
 
@@ -59,12 +61,15 @@ export interface BidPlacedEvent {
   isBot: boolean
   bidCount: number
   placedAt: string
+  vehicleName: string
 }
 
 export interface VehicleFilters {
   search?: string
   makes?: string[]
   bodyStyles?: string[]
+  fuelTypes?: string[]
+  provinces?: string[]
   minPrice?: number
   maxPrice?: number
   minGrade?: number
