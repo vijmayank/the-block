@@ -1,9 +1,11 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { VehicleListItem } from '../types'
 
 interface Props { vehicle: VehicleListItem }
 
 export function VehicleCard({ vehicle }: Props) {
+  const [imgFailed, setImgFailed] = useState(false)
   const timeLeft = getTimeLeft(vehicle.auctionEnd)
   const gradeColor = vehicle.conditionGrade >= 4 ? 'bg-green-500'
     : vehicle.conditionGrade >= 3 ? 'bg-yellow-500' : 'bg-red-500'
@@ -11,9 +13,10 @@ export function VehicleCard({ vehicle }: Props) {
   return (
     <Link to={`/vehicles/${vehicle.id}`} className="group block rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow bg-white border border-slate-200">
       <div className="aspect-[4/3] overflow-hidden bg-slate-100">
-        {vehicle.imageUrl
+        {vehicle.imageUrl && !imgFailed
           ? <img src={vehicle.imageUrl} alt={`${vehicle.year} ${vehicle.make} ${vehicle.model}`}
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+              onError={() => setImgFailed(true)} />
           : <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-slate-200 to-slate-400">
               <span className="text-slate-600 font-medium text-sm text-center px-2">
                 {vehicle.year} {vehicle.make} {vehicle.model}

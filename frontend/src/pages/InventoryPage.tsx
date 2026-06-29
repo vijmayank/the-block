@@ -16,12 +16,15 @@ export function InventoryPage() {
   const [filters, setFilters] = useState<VehicleFilters>({ page: 1 })
   const [makes, setMakes] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
   // Primary effect: re-runs on filter change
   useEffect(() => {
     setLoading(true)
+    setError(null)
     getVehicles(filters)
       .then(r => setResult(r))
+      .catch(() => setError('Could not reach the API — is the backend running?'))
       .finally(() => setLoading(false))
   }, [filters])
 
@@ -67,6 +70,8 @@ export function InventoryPage() {
           <main className="flex-1">
             {loading ? (
               <p className="text-slate-400 text-sm">Loading…</p>
+            ) : error ? (
+              <p className="text-sm text-red-500">{error}</p>
             ) : (
               <>
                 <p className="text-xs text-slate-400 mb-4">{result?.total} vehicles</p>
