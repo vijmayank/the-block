@@ -25,20 +25,17 @@ public static class SeedData
         var unsplashKey = config["UNSPLASH_ACCESS_KEY"]
                        ?? Environment.GetEnvironmentVariable("UNSPLASH_ACCESS_KEY");
 
-        // Build Unsplash URL cache: (year,make,model) -> url
-        var imageCache = new Dictionary<string, string?>();
+        var imageCache = new Dictionary<string, List<string>>();
         using var http = new HttpClient();
 
         var now = DateTime.UtcNow;
-        // Normalize auction dates: earliest auction_start maps to now - 1 day,
-        // preserving relative order
         var minStart = vehicleJsons.Min(v => v.AuctionStart);
         var offset = now.AddDays(-1) - minStart;
 
         var vehicles = new List<Vehicle>();
         foreach (var v in vehicleJsons)
         {
-            var imageUrl = await ResolveImageUrlAsync(v, unsplashKey, imageCache, http, logger);
+            var (primaryUrl, extras) = await ResolveImagesAsync(v, unsplashKey, imageCache, http, logger);
             var auctionEnd = v.AuctionStart + offset + TimeSpan.FromDays(7);
 
             vehicles.Add(new Vehicle
@@ -72,8 +69,8 @@ public static class SeedData
                 SellingDealership = v.SellingDealership,
                 CurrentBidAmount = v.CurrentBid ?? v.StartingBid,
                 BidCount = v.BidCount,
-                ImageUrl = imageUrl,
-                PlaceholderImages = JsonSerializer.Serialize(v.Images)
+                ImageUrl = primaryUrl,
+                PlaceholderImages = JsonSerializer.Serialize(extras)
             });
         }
 
@@ -82,55 +79,68 @@ public static class SeedData
         logger.LogInformation("Seeded {Count} vehicles", vehicles.Count);
     }
 
-    private static async Task<string?> ResolveImageUrlAsync(
+    /// <summary>
+    /// Returns (primaryUrl, extraUrls). Tries to get up to 5 Unsplash images via
+    /// progressively broader queries. Falls back to the vehicle's static placeholder list.
+    /// </summary>
+    private static async Task<(string? primary, List<string> extras)> ResolveImagesAsync(
         VehicleJson v,
         string? unsplashKey,
-        Dictionary<string, string?> cache,
+        Dictionary<string, List<string>> cache,
         HttpClient http,
         ILogger logger)
     {
-        var fallback = v.Images.FirstOrDefault();
+        var staticImages = v.Images ?? new List<string>();
 
         if (string.IsNullOrEmpty(unsplashKey))
-            return fallback;
+            return (staticImages.FirstOrDefault(), staticImages.Skip(1).ToList());
 
         var cacheKey = $"{v.Year}:{v.Make}:{v.Model}";
         if (cache.TryGetValue(cacheKey, out var cached))
-            return cached ?? fallback;
+        {
+            return cached.Count > 0
+                ? (cached[0], cached.Skip(1).ToList())
+                : (staticImages.FirstOrDefault(), staticImages.Skip(1).ToList());
+        }
 
-        var url = await TryUnsplashAsync(http, unsplashKey, $"{v.Year} {v.Make} {v.Model}", logger)
-               ?? await TryUnsplashAsync(http, unsplashKey, $"{v.Make} {v.Model}", logger)
-               ?? await TryUnsplashAsync(http, unsplashKey, $"{v.Make} car", logger);
+        var urls = await FetchUnsplashImagesAsync(http, unsplashKey, $"{v.Year} {v.Make} {v.Model}", 5, logger);
+        if (urls.Count < 2)
+            urls = await FetchUnsplashImagesAsync(http, unsplashKey, $"{v.Make} {v.Model}", 5, logger);
+        if (urls.Count < 2)
+            urls = await FetchUnsplashImagesAsync(http, unsplashKey, $"{v.Make} car", 5, logger);
 
-        cache[cacheKey] = url;
-        return url ?? fallback;
+        cache[cacheKey] = urls;
+
+        if (urls.Count > 0)
+            return (urls[0], urls.Skip(1).ToList());
+
+        return (staticImages.FirstOrDefault(), staticImages.Skip(1).ToList());
     }
 
-    private static async Task<string?> TryUnsplashAsync(
-        HttpClient http, string key, string query, ILogger logger)
+    private static async Task<List<string>> FetchUnsplashImagesAsync(
+        HttpClient http, string key, string query, int count, ILogger logger)
     {
         try
         {
             var encoded = Uri.EscapeDataString(query);
             var request = new HttpRequestMessage(HttpMethod.Get,
-                $"https://api.unsplash.com/search/photos?query={encoded}&per_page=1&orientation=landscape");
+                $"https://api.unsplash.com/search/photos?query={encoded}&per_page={count}&orientation=landscape");
             request.Headers.Add("Authorization", $"Client-ID {key}");
 
             var response = await http.SendAsync(request);
-            if (!response.IsSuccessStatusCode) return null;
+            if (!response.IsSuccessStatusCode) return new();
 
             using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-            var results = doc.RootElement.GetProperty("results");
-            if (results.GetArrayLength() == 0) return null;
-            return results[0]
-                .GetProperty("urls")
-                .GetProperty("regular")
-                .GetString();
+            return doc.RootElement.GetProperty("results").EnumerateArray()
+                .Select(r => r.GetProperty("urls").GetProperty("regular").GetString())
+                .Where(u => !string.IsNullOrEmpty(u))
+                .Select(u => u!)
+                .ToList();
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Unsplash lookup failed for query '{Query}'", query);
-            return null;
+            logger.LogWarning(ex, "Unsplash multi-fetch failed for '{Query}'", query);
+            return new();
         }
     }
 }
