@@ -9,10 +9,12 @@ export function VehicleCard({ vehicle }: Props) {
   const timeLeft = getTimeLeft(vehicle.auctionEnd)
   const gradeColor = vehicle.conditionGrade >= 4 ? 'bg-green-500'
     : vehicle.conditionGrade >= 3 ? 'bg-yellow-500' : 'bg-red-500'
+  const reserveNotMet = vehicle.reservePrice != null && vehicle.currentBidAmount < vehicle.reservePrice
 
   return (
-    <Link to={`/vehicles/${vehicle.id}`} className="group block rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow bg-white border border-slate-200">
-      <div className="aspect-[4/3] overflow-hidden bg-slate-100">
+    <Link to={`/vehicles/${vehicle.id}`}
+      className="group block rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow bg-white border border-slate-200">
+      <div className="relative aspect-[4/3] overflow-hidden bg-slate-100">
         {vehicle.imageUrl && !imgFailed
           ? <img src={vehicle.imageUrl} alt={`${vehicle.year} ${vehicle.make} ${vehicle.model}`}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
@@ -23,6 +25,16 @@ export function VehicleCard({ vehicle }: Props) {
               </span>
             </div>
         }
+        {reserveNotMet && (
+          <span className="absolute top-2 left-2 bg-amber-500 text-white text-xs font-medium px-2 py-0.5 rounded-full">
+            Reserve Not Met
+          </span>
+        )}
+        {vehicle.imageCount > 1 && (
+          <span className="absolute bottom-2 right-2 bg-black/60 text-white text-xs px-1.5 py-0.5 rounded-full">
+            📷 {vehicle.imageCount}
+          </span>
+        )}
       </div>
       <div className="p-4 space-y-2">
         <div className="flex items-start justify-between gap-2">
