@@ -13,10 +13,14 @@ public class VehicleService(IVehicleRepository repo) : IVehicleService
 
         if (!string.IsNullOrWhiteSpace(p.Search))
         {
-            var search = p.Search.ToLower();
-            query = query.Where(v =>
-                v.Make.ToLower().Contains(search) || v.Model.ToLower().Contains(search) ||
-                v.Vin.ToLower().Contains(search) || v.Year.ToString().Contains(search));
+            var terms = p.Search.ToLower().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            foreach (var term in terms)
+            {
+                var t = term;
+                query = query.Where(v =>
+                    v.Make.ToLower().Contains(t) || v.Model.ToLower().Contains(t) ||
+                    v.Vin.ToLower().Contains(t) || v.Year.ToString().Contains(t));
+            }
         }
 
         if (p.Makes is { Count: > 0 })       query = query.Where(v => p.Makes.Contains(v.Make));
