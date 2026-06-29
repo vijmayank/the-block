@@ -1,4 +1,4 @@
-// backend/TheBlock.Api/Program.cs
+﻿// backend/TheBlock.Api/Program.cs
 using Microsoft.EntityFrameworkCore;
 using TheBlock.Api.Data;
 using TheBlock.Api.Hubs;
@@ -20,7 +20,9 @@ builder.Services.AddCors(opt =>
         .AllowAnyMethod()));
 
 builder.Services.AddSignalR();
-builder.Services.AddSingleton<IBotBiddingService, NullBotBiddingService>();
+builder.Services.AddHttpClient<IAnthropicService, AnthropicService>();
+builder.Services.AddSingleton<IBotBiddingService, BotBiddingService>();
+builder.Services.AddHostedService(sp => (BotBiddingService)sp.GetRequiredService<IBotBiddingService>());
 
 builder.Services.AddScoped<IVehicleRepository, VehicleRepository>();
 builder.Services.AddScoped<IVehicleService, VehicleService>();
