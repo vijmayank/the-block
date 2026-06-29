@@ -22,6 +22,9 @@ builder.Services.AddCors(opt =>
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<IBotBiddingService, NullBotBiddingService>();
 
+builder.Services.AddScoped<IVehicleRepository, VehicleRepository>();
+builder.Services.AddScoped<IVehicleService, VehicleService>();
+
 var app = builder.Build();
 
 // Seed on startup
