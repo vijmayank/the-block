@@ -54,18 +54,18 @@ export function VehicleDetailPage() {
 
   return (
     <div className="min-h-screen bg-white">
-      <header className="border-b border-slate-200 px-8 py-4 flex items-center gap-4">
+      <header className="border-b border-slate-200 px-4 sm:px-8 py-4 flex items-center gap-4">
         <Link to="/" className="text-sm text-slate-500 hover:text-slate-900">← Back</Link>
         <h1 className="font-bold text-slate-900">{vehicle.year} {vehicle.make} {vehicle.model}</h1>
       </header>
 
-      <div className="max-w-6xl mx-auto px-8 py-8 flex gap-8">
+      <div className="max-w-6xl mx-auto px-4 sm:px-8 py-6 sm:py-8 flex flex-col lg:flex-row gap-8">
         <div className="flex-1 space-y-8 min-w-0">
           <ImageCarousel images={images} alt={`${vehicle.year} ${vehicle.make} ${vehicle.model}`} />
 
           <section>
             <h2 className="text-lg font-semibold text-slate-900 mb-4">Specifications</h2>
-            <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
               {[
                 ['Year', vehicle.year], ['VIN', vehicle.vin],
                 ['Odometer', `${vehicle.odometerKm.toLocaleString()} km`],
@@ -105,7 +105,7 @@ export function VehicleDetailPage() {
           </section>
         </div>
 
-        <div className="w-80 flex-shrink-0 space-y-4 sticky top-6 self-start">
+        <div className="w-full lg:w-80 lg:flex-shrink-0 space-y-4 lg:sticky lg:top-6 lg:self-start">
           {reserveNotMet && (
             <div className="bg-amber-50 border border-amber-200 rounded-lg px-4 py-2.5 text-sm text-amber-700 text-center">
               Reserve not met · Reserve: ${vehicle.reservePrice!.toLocaleString()}

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronDown, ChevronRight } from 'lucide-react'
+import { ChevronDown, ChevronRight, X } from 'lucide-react'
 import { Slider } from './ui/slider'
 import type { VehicleFilters } from '../types'
 
@@ -40,9 +40,11 @@ interface Props {
   makes: string[]
   filters: VehicleFilters
   onChange: (f: VehicleFilters) => void
+  mobileOpen?: boolean
+  onMobileClose?: () => void
 }
 
-export function FilterSidebar({ makes, filters, onChange }: Props) {
+export function FilterSidebar({ makes, filters, onChange, mobileOpen, onMobileClose }: Props) {
   const update = (patch: Partial<VehicleFilters>) => onChange({ ...filters, ...patch, page: 1 })
 
   const minPrice = filters.minPrice ?? 0
@@ -55,8 +57,8 @@ export function FilterSidebar({ makes, filters, onChange }: Props) {
     return 'Poor'
   }
 
-  return (
-    <aside className="w-60 flex-shrink-0 space-y-6">
+  const filterContent = (
+    <div className="space-y-6">
       <CollapsibleSection title="Make">
         <div className="space-y-2">
           {makes.map(m => (
@@ -166,6 +168,41 @@ export function FilterSidebar({ makes, filters, onChange }: Props) {
           ))}
         </div>
       </CollapsibleSection>
-    </aside>
+    </div>
+  )
+
+  return (
+    <>
+      {/* Desktop sidebar — hidden below md */}
+      <aside className="hidden md:block w-60 flex-shrink-0">
+        {filterContent}
+      </aside>
+
+      {/* Mobile drawer overlay */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 md:hidden">
+          <div
+            className="absolute inset-0 bg-black/40"
+            onClick={onMobileClose}
+            aria-hidden="true"
+          />
+          <div className="absolute inset-y-0 left-0 w-72 bg-white shadow-xl overflow-y-auto">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200">
+              <span className="font-semibold text-slate-900">Filters</span>
+              <button
+                onClick={onMobileClose}
+                className="text-slate-400 hover:text-slate-700 p-1"
+                aria-label="Close filters"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="px-5 py-5">
+              {filterContent}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   )
 }

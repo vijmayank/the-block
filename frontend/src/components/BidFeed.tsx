@@ -9,8 +9,8 @@ export function BidFeed({ bids }: Props) {
     <ul className="space-y-2 max-h-64 overflow-y-auto pr-1">
       {bids.map(b => (
         <li key={b.id} className="flex items-center justify-between text-sm py-2 border-b border-slate-100 last:border-0">
-          <span className="flex items-center gap-1.5 text-slate-700 font-medium">
-            {b.isBot && <span title="AI bidder" className="text-slate-400 text-xs">🤖</span>}
+          <span className="flex items-center gap-1.5 text-slate-700 font-medium min-w-0 truncate">
+            {b.isBot && <span title="AI bidder" className="text-slate-400 text-xs flex-shrink-0">🤖</span>}
             {b.bidderName}
           </span>
           <span className="font-semibold text-slate-900">${b.amount.toLocaleString()}</span>

@@ -16,7 +16,7 @@ export function VehicleListRow({ vehicle }: Props) {
       className="group flex gap-4 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow bg-white border border-slate-200 p-3">
 
       {/* Image */}
-      <div className="relative w-40 h-28 flex-shrink-0 rounded-lg overflow-hidden bg-slate-100">
+      <div className="relative w-24 h-20 sm:w-40 sm:h-28 flex-shrink-0 rounded-lg overflow-hidden bg-slate-100">
         {vehicle.imageUrl && !imgFailed
           ? <img src={vehicle.imageUrl} alt={`${vehicle.year} ${vehicle.make} ${vehicle.model}`}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
@@ -45,7 +45,7 @@ export function VehicleListRow({ vehicle }: Props) {
             title={`Grade ${vehicle.conditionGrade}`} />
         </div>
 
-        <p className="text-xl font-bold text-slate-900">${vehicle.currentBidAmount.toLocaleString()}</p>
+        <p className="text-lg sm:text-xl font-bold text-slate-900">${vehicle.currentBidAmount.toLocaleString()}</p>
 
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-xs text-slate-500">{vehicle.bidCount} bid{vehicle.bidCount !== 1 ? 's' : ''}</span>
