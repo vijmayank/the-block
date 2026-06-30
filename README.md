@@ -54,25 +54,21 @@ The frontend proxies `/api` and `/hubs` to the backend, so both must be running.
 
 ---
 
-## API Keys (both optional)
+## API Keys
 
-The app works fully without either key — vehicles load with placeholder images and bots don't appear.
+The Unsplash key is checked into `appsettings.json` — real car photos work out of the box with no setup.
 
-Create `backend/TheBlock.Api/appsettings.Development.json` (already gitignored):
+To enable AI bot bidding, add your Anthropic key. Create `backend/TheBlock.Api/appsettings.Development.json` (already gitignored):
 
 ```json
 {
-  "UNSPLASH_ACCESS_KEY": "your_unsplash_access_key",
-  "ANTHROPIC_API_KEY":   "your_anthropic_api_key"
+  "ANTHROPIC_API_KEY": "your_anthropic_api_key"
 }
 ```
 
-If you add keys after the database has already been seeded, delete `backend/TheBlock.Api/auction.db` first so it re-seeds with photos and bot bidding active.
+If you add the key after the database has already been seeded, delete `backend/TheBlock.Api/auction.db` first so it re-seeds with bot bidding active.
 
-| Key | Where to get it | Effect |
-|---|---|---|
-| `UNSPLASH_ACCESS_KEY` | [unsplash.com/developers](https://unsplash.com/developers) (free) | Real car photos fetched at seed time per make/model |
-| `ANTHROPIC_API_KEY` | [console.anthropic.com](https://console.anthropic.com) | AI bots evaluate and counter-bid on live auctions |
+Without the Anthropic key the app works fully — vehicles, photos, bidding, and SignalR all work; bots simply don't appear.
 
 ---
 
