@@ -52,7 +52,7 @@ public class BotBiddingService(
         var hub = scope.ServiceProvider.GetRequiredService<IHubContext<BidHub>>();
         var vehicle = await ctx.Vehicles.FindAsync(vehicleId);
         if (vehicle is not null)
-            await TryBotBidAsync(vehicle, ctx, hub);
+            await TryBotBidAsync(vehicle, ctx, hub, forceBid: true);
     }
 
     private async Task RunAutonomousAsync()
@@ -83,21 +83,27 @@ public class BotBiddingService(
             await TryBotBidAsync(v, ctx, hub);
     }
 
-    private async Task TryBotBidAsync(Vehicle vehicle, AppDbContext ctx, IHubContext<BidHub> hub)
+    private async Task TryBotBidAsync(Vehicle vehicle, AppDbContext ctx, IHubContext<BidHub> hub, bool forceBid = false)
     {
         var decision = await anthropic.EvaluateBidAsync(vehicle);
-        if (decision is null || !decision.ShouldBid || decision.Amount <= vehicle.CurrentBidAmount)
+
+        decimal amount;
+        if (decision is not null && decision.ShouldBid && decision.Amount > vehicle.CurrentBidAmount)
+            amount = decision.Amount;
+        else if (forceBid)
+            amount = vehicle.CurrentBidAmount + 100;
+        else
             return;
 
         var botName = BotNames[vehicle.BidCount % BotNames.Length];
         var bid = new Bid
         {
-            VehicleId = vehicle.Id, Amount = decision.Amount,
+            VehicleId = vehicle.Id, Amount = amount,
             BidderName = botName, IsBot = true, PlacedAt = DateTime.UtcNow
         };
 
         ctx.Bids.Add(bid);
-        vehicle.CurrentBidAmount = decision.Amount;
+        vehicle.CurrentBidAmount = amount;
         vehicle.BidCount++;
         await ctx.SaveChangesAsync();
 
@@ -107,6 +113,6 @@ public class BotBiddingService(
 
         await hub.Clients.Group($"vehicle-{vehicle.Id}").SendAsync("BidPlaced", evt);
         await hub.Clients.Group("global-bot-bids").SendAsync("BotBidPlaced", evt);
-        logger.LogInformation("Bot {Name} bid ${Amount} on {Id}", botName, decision.Amount, vehicle.Id);
+        logger.LogInformation("Bot {Name} bid ${Amount} on {Id}", botName, amount, vehicle.Id);
     }
 }
