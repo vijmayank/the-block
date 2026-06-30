@@ -35,7 +35,9 @@ public class BidsControllerTests : IDisposable
         _mockHub.Setup(h => h.Clients).Returns(mockClients.Object);
         mockClients.Setup(c => c.Group(It.IsAny<string>())).Returns(mockProxy.Object);
 
-        _sut = new BidsController(_context, _mockHub.Object, new NullBotBiddingService());
+        var repo = new BidRepository(_context);
+        var service = new BidService(repo, _mockHub.Object, new NullBotBiddingService());
+        _sut = new BidsController(service);
     }
 
     private async Task<Vehicle> AddVehicle(string id, decimal currentBid = 5000, int bidCount = 2)

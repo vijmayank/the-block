@@ -26,6 +26,8 @@ builder.Services.AddHostedService(sp => (BotBiddingService)sp.GetRequiredService
 
 builder.Services.AddScoped<IVehicleRepository, VehicleRepository>();
 builder.Services.AddScoped<IVehicleService, VehicleService>();
+builder.Services.AddScoped<IBidRepository, BidRepository>();
+builder.Services.AddScoped<IBidService, BidService>();
 
 var app = builder.Build();
 
